@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Users - CT Luxone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="admin-theme.css" />
+  <style>
+    .admin-sidebar { position: fixed; inset: 0 auto 0 0; width: 260px; background: var(--surface-2); border-right: 1px solid var(--border); padding: 24px 18px; overflow-y: auto; }
+    .admin-sidebar ul { list-style: none; }
+    .admin-sidebar li { margin-bottom: 12px; }
+    .admin-sidebar a { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius); color: var(--text-muted); font-weight: 700; }
+    .admin-sidebar a:hover, .admin-sidebar a.active { background: var(--primary); color: #111; }
+    .admin-header { position: fixed; top: 0; left: 260px; right: 0; height: 78px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 18px 30px; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+    .admin-header h1 { font-size: 1.8rem; color: var(--primary); margin: 0; }
+    .admin-page { margin-left: 260px; padding: 110px 30px 30px; width: calc(100% - 260px); min-height: 100vh; }
+    .admin-btn-primary, .admin-btn-secondary { border-radius: 4px; padding: 10px 18px; font-weight: 800; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+    .admin-btn-primary { background: linear-gradient(135deg, #e7c96e, var(--primary) 55%, #a98528); color: #111; border: 0; }
+    .admin-btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .admin-users-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); }
+    .admin-users-table th, .admin-users-table td { padding: 14px; border-bottom: 1px solid rgba(212, 175, 55, 0.12); text-align: left; }
+    .admin-users-table th { background: var(--surface-2); text-transform: uppercase; font-size: 0.82rem; }
+    .role-badge { padding: 4px 8px; border-radius: 3px; font-weight: 800; background: rgba(212, 175, 55, 0.16); color: var(--primary); }
+    .admin-action-btn { padding: 8px 12px; border-radius: 3px; cursor: pointer; border: 1px solid var(--border); color: var(--text); background: rgba(212, 175, 55, 0.12); margin-right: 6px; }
+    .admin-action-btn.delete { color: var(--heritage-red); border-color: var(--heritage-red); background: rgba(143, 47, 33, 0.2); }
+    .admin-modal { display: none; position: fixed; inset: 0; z-index: 1000; overflow: auto; background: rgba(0,0,0,0.62); padding: 50px 16px; }
+    .admin-modal-content { background: var(--surface); margin: 0 auto; padding: 28px; border: 1px solid var(--border); width: min(100%, 540px); border-radius: var(--radius); position: relative; }
+    .admin-close { position: absolute; right: 20px; top: 14px; font-size: 1.7rem; cursor: pointer; }
+    .admin-form-group { margin-bottom: 18px; }
+    .admin-form-group label { display: block; margin-bottom: 7px; font-weight: 700; }
+    .admin-form-group input, .admin-form-group select { width: 100%; padding: 12px 0; background: transparent; border: 0; border-bottom: 1px solid var(--border); color: var(--text); font: inherit; outline: 0; }
+    .modal-buttons { display: flex; gap: 10px; justify-content: flex-end; }
+    .alert { padding: 15px; border-radius: var(--radius); margin-bottom: 20px; }
+    .alert-success { background: rgba(40, 84, 58, 0.2); border: 1px solid var(--heritage-green); color: var(--heritage-green); }
+    .alert-error { background: rgba(143, 47, 33, 0.2); border: 1px solid var(--heritage-red); color: var(--heritage-red); }
+  </style>
+</head>
+<body>
+  <aside class="admin-sidebar"><nav><ul id="adminMenu"></ul></nav></aside>
+  <header class="admin-header">
+    <h1>User Management</h1>
+    <button id="addUserBtn" class="admin-btn-primary" type="button"><i class="fa-solid fa-plus"></i> Add User</button>
+  </header>
+  <main class="admin-page">
+    <div id="alertContainer"></div>
+    <table class="admin-users-table">
+      <thead><tr><th>Username</th><th>Full Name</th><th>Email</th><th>Role</th><th>Last Login</th><th>Actions</th></tr></thead>
+      <tbody id="usersTableBody"></tbody>
+    </table>
+  </main>
+  <div id="userModal" class="admin-modal">
+    <div class="admin-modal-content">
+      <span class="admin-close">&times;</span>
+      <h2 id="modalTitle">Add User</h2>
+      <form id="userForm">
+        <div class="admin-form-group"><label for="username">Username</label><input type="text" id="username" required></div>
+        <div class="admin-form-group"><label for="fullName">Full Name</label><input type="text" id="fullName" required></div>
+        <div class="admin-form-group"><label for="email">Email</label><input type="email" id="email" required></div>
+        <div class="admin-form-group"><label for="userRole">Role</label><select id="userRole"></select></div>
+        <div class="admin-form-group"><label for="password">Password</label><input type="password" id="password" minlength="6"></div>
+        <div class="modal-buttons">
+          <button type="button" id="cancelModal" class="admin-btn-secondary">Cancel</button>
+          <button type="submit" class="admin-btn-primary">Save User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script src="admin-common.js"></script>
+  <script src="users.js"></script>
+</body>
+</html>

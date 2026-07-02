@@ -1,0 +1,11 @@
+.agents/
+.codex/
+.git/
+
+# Local Netlify folder
+.netlify
+
+node_modules/
+data/
+uploads/
+.env

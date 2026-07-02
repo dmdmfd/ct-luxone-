@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Settings - CT Luxone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .admin-page {
+      min-height: 100vh;
+      margin-left: 260px;
+      padding: 30px;
+      width: calc(100% - 260px);
+    }
+    .admin-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 20px;
+      position: fixed;
+      top: 60px;
+      left: 260px;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+    }
+    .admin-header h1 {
+      color: var(--primary);
+      margin: 0;
+    }
+    .admin-btn-primary {
+      background: linear-gradient(135deg, #e7c96e, var(--primary) 55%, #a98528);
+      color: #111;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-weight: 600;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .admin-btn-primary:hover {
+      background: #e3c36a;
+      transform: translateY(-2px);
+    }
+    .admin-btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-weight: 600;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .admin-btn-secondary:hover {
+      border-color: var(--primary);
+      background: rgba(212, 175, 55, 0.08);
+    }
+    .admin-settings-group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 25px;
+      margin-bottom: 30px;
+    }
+    .admin-settings-group h3 {
+      color: var(--primary);
+      margin-top: 0;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .admin-settings-group h3 i {
+      font-size: 1.5rem;
+    }
+    .admin-form-group {
+      margin-bottom: 20px;
+    }
+    .admin-form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .admin-form-group input,
+    .admin-form-group select,
+    .admin-form-group textarea {
+      width: 100%;
+      padding: 12px 0;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      outline: none;
+    }
+    .admin-form-group input:focus,
+    .admin-form-group select:focus,
+    .admin-form-group textarea:focus {
+      border-color: var(--primary);
+    }
+    .admin-form-group textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+    .alert {
+      padding: 15px;
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+    }
+    .alert-success {
+      background: rgba(40, 84, 58, 0.2);
+      border: 1px solid var(--heritage-green);
+      color: var(--heritage-green);
+    }
+    .alert-error {
+      background: rgba(143, 47, 33, 0.2);
+      border: 1px solid var(--heritage-red);
+      color: var(--heritage-red);
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <nav>
+      <ul id="adminMenu">
+        <!-- Will be populated by script -->
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- Header -->
+  <header class="admin-header">
+    <h1>System Settings</h1>
+    <div id="saveSettingsBtnContainer"></div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="admin-page">
+    <div id="alertContainer"></div>
+
+    <!-- Site Information -->
+    <div class="admin-settings-group">
+      <h3><i class="fa-solid fa-globe"></i> Site Information</h3>
+      <div class="admin-form-group">
+        <label for="siteTitle">Site Title</label>
+        <input type="text" id="siteTitle" name="siteTitle" value="CT Luxone">
+      </div>
+      <div class="admin-form-group">
+        <label for="siteTagline">Tagline</label>
+        <input type="text" id="siteTagline" name="siteTagline" value="Bespoke Fashion & Corporate Solutions">
+      </div>
+      <div class="admin-form-group">
+        <label for="siteLogo">Logo URL (relative)</label>
+        <input type="text" id="siteLogo" name="siteLogo" value="PICS_SITE/LOGO.jpeg">
+      </div>
+    </div>
+
+    <!-- Contact Information -->
+    <div class="admin-settings-group">
+      <h3><i class="fa-solid fa-address-book"></i> Contact Information</h3>
+      <div class="admin-form-group">
+        <label for="contactPhone">Phone Number</label>
+        <input type="tel" id="contactPhone" name="contactPhone" value="+260 966 987 923">
+      </div>
+      <div class="admin-form-group">
+        <label for="contactEmail">Email Address</label>
+        <input type="email" id="contactEmail" name="contactEmail" value="info@ctluxone.co.zm">
+      </div>
+      <div class="admin-form-group">
+        <label for="contactAddress">Address</label>
+        <input type="text" id="contactAddress" name="contactAddress" value="Scadoxus Centre, Garden, Lusaka">
+      </div>
+      <div class="admin-form-group">
+        <label for="contactWhatsApp">WhatsApp Number</label>
+        <input type="tel" id="contactWhatsApp" name="contactWhatsApp" value="+260 966 987 923">
+      </div>
+    </div>
+
+    <!-- Social Media -->
+    <div class="admin-settings-group">
+      <h3><i class="fa-solid fa-share-alt"></i> Social Media Links</h3>
+      <div class="admin-form-group">
+        <label for="instagram">Instagram</label>
+        <input type="text" id="instagram" name="instagram" value="@CTLuxOne">
+      </div>
+      <div class="admin-form-group">
+        <label for="facebook">Facebook</label>
+        <input type="text" id="facebook" name="facebook" value="@CTLuxOne">
+      </div>
+      <div class="admin-form-group">
+        <label for="tiktok">TikTok</label>
+        <input type="text" id="tiktok" name="tiktok" value="@CTLuxOne">
+      </div>
+    </div>
+
+    <!-- Appearance -->
+    <div class="admin-settings-group">
+      <h3><i class="fa-solid fa-palette"></i> Appearance</h3>
+      <div class="admin-form-group">
+        <label for="primaryColor">Primary Color</label>
+        <input type="color" id="primaryColor" name="primaryColor" value="#d4af37">
+      </div>
+      <div class="admin-form-group">
+        <label for="layoutStyle">Layout Style</label>
+        <select id="layoutStyle" name="layoutStyle">
+          <option value="default">Default (Current)</option>
+          <option value="compact">Compact</option>
+          <option value="spacious">Spacious</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Advanced -->
+    <div class="admin-settings-group">
+      <h3><i class="fa-solid fa-cogs"></i> Advanced Settings</h3>
+      <div class="admin-form-group">
+        <label for="maintenanceMode">Maintenance Mode</label>
+        <select id="maintenanceMode" name="maintenanceMode">
+          <option value="disabled">Disabled</option>
+          <option value="enabled">Enabled</option>
+        </select>
+      </div>
+      <div class="admin-form-group">
+        <label for="itemsPerPage">Items Per Page</label>
+        <input type="number" id="itemsPerPage" name="itemsPerPage" min="1" value="12">
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Auth check
+    function checkAdminAuth() {
+      const loggedIn = localStorage.getItem('adminLoggedIn');
+      if (!loggedIn) {
+        window.location.href = 'login.html';
+        return false;
+      }
+      return true;
+    }
+
+    // Get admin role
+    const adminRole = localStorage.getItem('adminRole') || 'admin';
+    const adminUsername = localStorage.getItem('adminUsername') || 'Admin';
+
+    // Sidebar population
+    function populateSidebar() {
+      const menuItems = {
+        admin: [
+          { icon: 'fa-tachometer-alt', label: 'Dashboard', href: 'dashboard.html' },
+          { icon: 'fa-box-open', label: 'Products', href: 'products.html' },
+          { icon: 'fa-tags', label: 'Categories', href: 'categories.html' },
+          { icon: 'fa-shopping-cart', label: 'Orders', href: 'orders.html' },
+          { icon: 'fa-users', label: 'Users', href: 'users.html' },
+          { icon: 'fa-cog', label: 'Settings', href: 'settings.html', active: true }
+        ],
+        editor: [
+          { icon: 'fa-tachometer-alt', label: 'Dashboard', href: 'dashboard.html' },
+          { icon: 'fa-box-open', label: 'Products', href: 'products.html' },
+          { icon: 'fa-tags', label: 'Categories', href: 'categories.html' },
+          { icon: 'fa-shopping-cart', label: 'Orders', href: 'orders.html' }
+        ],
+        viewer: [
+          { icon: 'fa-tachometer-alt', label: 'Dashboard', href: 'dashboard.html' },
+          { icon: 'fa-box-open', label: 'Products', href: 'products.html' },
+          { icon: 'fa-tags', label: 'Categories', href: 'categories.html' }
+        ]
+      };
+      const menu = document.getElementById('adminMenu');
+      menu.innerHTML = '';
+      const roleMenu = menuItems[adminRole] || menuItems.admin;
+      for (let i = 0; i < roleMenu.length; i++) {
+        const item = roleMenu[i];
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = item.href;
+        if (item.active) a.classList.add('active');
+        a.innerHTML = '<i class="fa-solid ' + item.icon + '"></i> <span>' + item.label + '</span>';
+        li.appendChild(a);
+        menu.appendChild(li);
+      }
+      // Logout
+      const logoutLi = document.createElement('li');
+      const logoutA = document.createElement('a');
+      logoutA.href = '#';
+      logoutA.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i> <span>Logout</span>';
+      logoutA.addEventListener('click', function(e) {
+        e.preventDefault();
+        localStorage.removeItem('adminLoggedIn');
+        localStorage.removeItem('adminUsername');
+        localStorage.removeItem('adminRole');
+        window.location.href = 'login.html';
+      });
+      logoutLi.appendChild(logoutA);
+      menu.appendChild(logoutLi);
+    }
+
+    // Load settings from localStorage or defaults
+    function loadSettings() {
+      const settings = JSON.parse(localStorage.getItem('adminSettings') || '{}');
+      // Populate form fields
+      document.getElementById('siteTitle').value = settings.siteTitle || 'CT Luxone';
+      document.getElementById('siteTagline').value = settings.siteTagline || 'Bespoke Fashion & Corporate Solutions';
+      document.getElementById('siteLogo').value = settings.siteLogo || 'PICS_SITE/LOGO.jpeg';
+      document.getElementById('contactPhone').value = settings.contactPhone || '+260 966 987 923';
+      document.getElementById('contactEmail').value = settings.contactEmail || 'info@ctluxone.co.zm';
+      document.getElementById('contactAddress').value = settings.contactAddress || 'Scadoxus Centre, Garden, Lusaka';
+      document.getElementById('contactWhatsApp').value = settings.contactWhatsApp || '+260 966 987 923';
+      document.getElementById('instagram').value = settings.instagram || '@CTLuxOne';
+      document.getElementById('facebook').value = settings.facebook || '@CTLuxOne';
+      document.getElementById('tiktok').value = settings.tiktok || '@CTLuxOne';
+      document.getElementById('primaryColor').value = settings.primaryColor || '#d4af37';
+      document.getElementById('layoutStyle').value = settings.layoutStyle || 'default';
+      document.getElementById('maintenanceMode').value = settings.maintenanceMode || 'disabled';
+      document.getElementById('itemsPerPage').value = settings.itemsPerPage || '12';
+    }
+
+    // Save settings
+    function saveSettings() {
+      const settings = {
+        siteTitle: document.getElementById('siteTitle').value,
+        siteTagline: document.getElementById('siteTagline').value,
+        siteLogo: document.getElementById('siteLogo').value,
+        contactPhone: document.getElementById('contactPhone').value,
+        contactEmail: document.getElementById('contactEmail').value,
+        contactAddress: document.getElementById('contactAddress').value,
+        contactWhatsApp: document.getElementById('contactWhatsApp').value,
+        instagram: document.getElementById('instagram').value,
+        facebook: document.getElementById('facebook').value,
+        tiktok: document.getElementById('tiktok').value,
+        primaryColor: document.getElementById('primaryColor').value,
+        layoutStyle: document.getElementById('layoutStyle').value,
+        maintenanceMode: document.getElementById('maintenanceMode').value,
+        itemsPerPage: document.getElementById('itemsPerPage').value
+      };
+      localStorage.setItem('adminSettings', JSON.stringify(settings));
+      showAlert('Settings saved successfully', 'success');
+    }
+
+    // Alert container
+    function showAlert(message, type) {
+      const container = document.getElementById('alertContainer');
+      container.innerHTML =
+        '<div class="alert alert-' + type + '">' + message + '</div>';
+      setTimeout(function() {
+        container.innerHTML = '';
+      }, 5000);
+    }
+
+    // Initialize
+    if (checkAdminAuth()) {
+      populateSidebar();
+      loadSettings();
+      if (adminRole === 'admin') {
+        const container = document.getElementById('saveSettingsBtnContainer');
+        const btn = document.createElement('button');
+        btn.className = 'admin-btn-primary';
+        btn.type = 'button';
+        btn.innerHTML = '<i class="fa-solid fa-save"></i> Save Settings';
+        btn.addEventListener('click', saveSettings);
+        container.appendChild(btn);
+      }
+    }
+  </script>
+</body>
+</html>

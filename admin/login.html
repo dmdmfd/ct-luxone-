@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login - CT Luxone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="admin-theme.css" />
+  <style>
+    .admin-auth-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .admin-auth-card { width: min(100%, 460px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 40px; box-shadow: var(--shadow); }
+    .admin-logo { display: flex; justify-content: center; margin-bottom: 24px; }
+    .admin-logo img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); }
+    .admin-auth-card h1 { font-size: 2.2rem; text-align: center; color: var(--primary); margin-bottom: 10px; }
+    .admin-auth-card p { text-align: center; margin-bottom: 28px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px; }
+    .auth-tab { border: 1px solid var(--border); background: transparent; color: var(--text-muted); min-height: 42px; border-radius: 6px; font-weight: 800; cursor: pointer; }
+    .auth-tab.active { background: var(--primary); color: #111; border-color: var(--primary); }
+    .admin-form[hidden] { display: none; }
+    .admin-form-group { margin-bottom: 22px; }
+    .admin-form-group label { display: block; margin-bottom: 8px; font-weight: 700; }
+    .admin-form-group input { width: 100%; padding: 14px 0; background: transparent; border: 0; border-bottom: 1px solid var(--border); color: var(--text); font: inherit; outline: 0; }
+    .admin-form-group input:focus { border-color: var(--primary); }
+    .admin-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #e7c96e, var(--primary) 55%, #a98528); color: #111; border: 0; border-radius: 4px; font-weight: 800; text-transform: uppercase; cursor: pointer; }
+    .admin-btn:disabled { opacity: 0.7; cursor: wait; }
+    .alert { padding: 15px; border-radius: var(--radius); margin-bottom: 20px; }
+    .alert-error { background: rgba(143, 47, 33, 0.2); border: 1px solid var(--heritage-red); color: var(--heritage-red); }
+    .alert-success { background: rgba(40, 84, 58, 0.2); border: 1px solid var(--heritage-green); color: var(--heritage-green); }
+    .role-info { margin-top: 22px; font-size: 0.9rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <main class="admin-auth-container">
+    <section class="admin-auth-card">
+      <div class="admin-logo">
+        <img src="../PICS_SITE/LOGO.jpeg" alt="CT Luxone Logo">
+      </div>
+      <h1>Admin Portal</h1>
+      <p>Secure staff access for catalog managers, tellers, and administrators.</p>
+      <div id="authAlertContainer"></div>
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" type="button" data-auth-tab="login">Login</button>
+        <button class="auth-tab" type="button" data-auth-tab="register">Register</button>
+      </div>
+      <form id="loginForm" class="admin-form">
+        <div class="admin-form-group">
+          <label for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" name="username" autocomplete="username" required>
+        </div>
+        <div class="admin-form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" name="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="admin-btn">Login to Dashboard</button>
+      </form>
+      <form id="registerForm" class="admin-form" hidden>
+        <div class="admin-form-group">
+          <label for="registerFullName">Full Name</label>
+          <input type="text" id="registerFullName" name="fullName" autocomplete="name" required>
+        </div>
+        <div class="admin-form-group">
+          <label for="registerEmail">Email</label>
+          <input type="email" id="registerEmail" name="email" autocomplete="email" required>
+        </div>
+        <div class="admin-form-group">
+          <label for="registerUsername">Username</label>
+          <input type="text" id="registerUsername" name="username" autocomplete="username" required>
+        </div>
+        <div class="admin-form-group">
+          <label for="registerPassword">Password</label>
+          <input type="password" id="registerPassword" name="password" autocomplete="new-password" minlength="6" required>
+        </div>
+        <button type="submit" class="admin-btn">Create Teller Account</button>
+      </form>
+      <form id="changeCredentialsForm" class="admin-form" hidden>
+        <div class="alert alert-error" style="background: rgba(231, 201, 110, 0.15); border-color: var(--primary); color: var(--primary); margin-bottom: 24px;">
+          <strong style="display: block; margin-bottom: 6px;"><i class="fa-solid fa-triangle-exclamation"></i> Security Action Required</strong>
+          Please update the temporary administrator credentials to secure your portal access.
+        </div>
+        <div class="admin-form-group">
+          <label for="newUsername">New Username</label>
+          <input type="text" id="newUsername" name="username" autocomplete="username" minlength="3" required>
+        </div>
+        <div class="admin-form-group">
+          <label for="newPassword">New Password</label>
+          <input type="password" id="newPassword" name="password" autocomplete="new-password" minlength="6" required>
+        </div>
+        <button type="submit" class="admin-btn">Save Credentials & Login</button>
+      </form>
+      <p class="role-info">New registrations receive teller access. Administrators can promote roles in User Management.</p>
+    </section>
+  </main>
+  <script src="admin-common.js"></script>
+  <script src="login.js"></script>
+</body>
+</html>

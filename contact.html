@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact CT Luxone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a href="index.html" class="brand">
+        <img src="PICS_SITE/LOGO.jpeg" alt="CT Luxone Logo" class="brand-logo">
+        <span>CT Luxone</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <nav class="nav-menu">
+        <ul class="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="shop.html">Shop</a></li>
+          <li><a href="contact.html" class="active">Contact</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <a href="shop.html" class="btn btn-secondary">Shop now</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero reveal">
+      <div class="container page-hero-content">
+        <span class="eyebrow">Get in touch</span>
+        <h1>Let’s create something exceptional together.</h1>
+      </div>
+    </section>
+
+    <section class="container section-padding">
+      <div class="contact-grid">
+        <div class="contact-info reveal stagger-1">
+          <span class="eyebrow">Contact details</span>
+          <h2>Consultations, bridal bookings, and corporate enquiries</h2>
+          <ul class="contact-list">
+            <li><i class="fa-solid fa-location-dot"></i> Scadoxus Centre, Garden, Lusaka</li>
+            <li><i class="fa-solid fa-phone"></i><a href="tel:+260966987923">+260 966 987 923</a></li>
+            <li><i class="fa-solid fa-phone"></i><a href="tel:+260967286581">+260 967 286 581</a></li>
+            <li><i class="fa-solid fa-phone"></i><a href="tel:+260772636124">+260 772 636 124</a></li>
+            <li><i class="fa-solid fa-envelope"></i><a href="mailto:info@ctluxone.co.zm">info@ctluxone.co.zm</a></li>
+            <li><i class="fa-solid fa-envelope"></i><a href="mailto:ctluxonehq@gmail.com">ctluxonehq@gmail.com</a></li>
+          </ul>
+          <div class="location-actions">
+            <a class="location-pill" href="https://www.google.com/maps/place/Scadoxus+Centre/@-15.3926468,28.2887621,291m/data=!3m1!1e3!4m10!1m2!2m1!1sScadoxus+Mall+Garden+Lusaka!3m6!1s0x1940f5007f271aa5:0xfdbab65fba2fbaec!8m2!3d-15.3922511!4d28.2897604!15sChtTY2Fkb3h1cyBNYWxsIEdhcmRlbiBMdXNha2GSAQ9zaG9wcGluZ19jZW50ZXLgAQA!16s%2Fg%2F11z141yv9c?hl=en-GB&entry=ttu" target="_blank" rel="noopener"><i class="fa-solid fa-location-arrow"></i> Open map</a>
+            <span class="location-pill"><i class="fa-solid fa-map-pin"></i> -15.392251, 28.289760</span>
+          </div>
+          <a class="btn btn-primary whatsapp-btn" href="https://wa.me/260966987923" target="_blank" rel="noopener">Message on WhatsApp</a>
+          <div class="social-links contact-social">
+            <a href="https://www.instagram.com/CTLuxOne" target="_blank" rel="noopener"><i class="fa-brands fa-instagram"></i></a>
+            <a href="https://www.facebook.com/CTLuxOne" target="_blank" rel="noopener"><i class="fa-brands fa-facebook-f"></i></a>
+            <a href="https://www.tiktok.com/@CTLuxOne" target="_blank" rel="noopener"><i class="fa-brands fa-tiktok"></i></a>
+          </div>
+        </div>
+        <div class="reveal stagger-2">
+          <form class="contact-form" action="mailto:info@ctluxone.co.zm" method="post" enctype="text/plain">
+            <div class="form-group">
+              <input type="text" id="name" name="name" autocomplete="name" required />
+              <label for="name">Your name</label>
+            </div>
+            <div class="form-group">
+              <input type="email" id="email" name="email" autocomplete="email" required />
+              <label for="email">Email address</label>
+            </div>
+            <div class="form-group">
+              <input type="tel" id="phone" name="phone" autocomplete="tel" required />
+              <label for="phone">Phone number</label>
+            </div>
+            <div class="form-group">
+              <select id="service" name="service" required>
+                <option value="" disabled selected></option>
+                <option>Corporate uniforms</option>
+                <option>Bridal</option>
+                <option>Bespoke tailoring</option>
+                <option>Clerical wear</option>
+                <option>Other</option>
+              </select>
+              <label for="service">Service category</label>
+            </div>
+            <div class="form-group">
+              <textarea id="message" name="message" rows="5" required></textarea>
+              <label for="message">Message</label>
+            </div>
+            <button type="submit" class="btn btn-primary">Send enquiry on WhatsApp</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section-padding map-section">
+      <div class="map-heading reveal">
+        <div>
+          <span class="eyebrow">Visit our showroom</span>
+          <h2>Find CT Luxone at Scadoxus Centre.</h2>
+          <p>Use the map below for the main Garden, Lusaka location. Open it in Google Maps for directions before your consultation or fitting.</p>
+        </div>
+        <a class="btn btn-secondary" href="https://www.google.com/maps/place/Scadoxus+Centre/@-15.3926468,28.2887621,291m/data=!3m1!1e3!4m10!1m2!2m1!1sScadoxus+Mall+Garden+Lusaka!3m6!1s0x1940f5007f271aa5:0xfdbab65fba2fbaec!8m2!3d-15.3922511!4d28.2897604!15sChtTY2Fkb3h1cyBNYWxsIEdhcmRlbiBMdXNha2GSAQ9zaG9wcGluZ19jZW50ZXLgAQA!16s%2Fg%2F11z141yv9c?hl=en-GB&entry=ttu" target="_blank" rel="noopener">Get directions</a>
+      </div>
+      <div class="map-card reveal">
+        <iframe src="https://www.google.com/maps?q=-15.3922511,28.2897604&z=17&output=embed" allowfullscreen loading="lazy" title="CT Luxone location at Scadoxus Centre, Garden, Lusaka"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-wrap">
+      <div class="footer-brand">
+        <a href="index.html" class="brand">
+          <img src="PICS_SITE/LOGO.jpeg" alt="CT Luxone Logo" class="brand-logo">
+          <span>CT Luxone</span>
+        </a>
+        <p>Premium tailoring, fashion, and corporate solutions for Lusaka and beyond.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="shop.html">Shop</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="tel:+260966987923">+260 966 987 923</a></li>
+          <li><a href="mailto:info@ctluxone.co.zm">info@ctluxone.co.zm</a></li>
+          <li><a href="https://www.instagram.com/CTLuxOne" target="_blank" rel="noopener">@CTLuxOne</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; 2026 CT Luxone. All rights reserved.</p>
+      <div class="social-links">
+        <a href="https://www.instagram.com/CTLuxOne" target="_blank" rel="noopener"><i class="fa-brands fa-instagram"></i></a>
+        <a href="https://www.facebook.com/CTLuxOne" target="_blank" rel="noopener"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="https://www.tiktok.com/@CTLuxOne" target="_blank" rel="noopener"><i class="fa-brands fa-tiktok"></i></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

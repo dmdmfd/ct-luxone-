@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Orders - CT Luxone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .admin-page {
+      min-height: 100vh;
+      margin-left: 260px;
+      padding: 30px;
+      width: calc(100% - 260px);
+    }
+    .admin-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 20px;
+      position: fixed;
+      top: 60px;
+      left: 260px;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+    }
+    .admin-header h1 {
+      color: var(--primary);
+      margin: 0;
+    }
+    .admin-btn-primary {
+      background: linear-gradient(135deg, #e7c96e, var(--primary) 55%, #a98528);
+      color: #111;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-weight: 600;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .admin-btn-primary:hover {
+      background: #e3c36a;
+      transform: translateY(-2px);
+    }
+    .admin-btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-weight: 600;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .admin-btn-secondary:hover {
+      border-color: var(--primary);
+      background: rgba(212, 175, 55, 0.08);
+    }
+    .admin-orders-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    .admin-orders-table th,
+    .admin-orders-table td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+    }
+    .admin-orders-table th {
+      background: var(--surface-2);
+      font-weight: 600;
+      color: var(--text);
+      text-transform: uppercase;
+      font-size: 0.9rem;
+    }
+    .admin-orders-table tr:hover {
+      background: rgba(212, 175, 55, 0.05);
+    }
+    .status-badge {
+      padding: 4px 8px;
+      border-radius: 3px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .status-pending {
+      background: rgba(212, 175, 55, 0.2);
+      color: var(--primary);
+    }
+    .status-processing {
+      background: rgba(40, 84, 58, 0.2);
+      color: var(--heritage-green);
+    }
+    .status-shipped {
+      background: rgba(40, 84, 58, 0.2);
+      color: var(--heritage-green);
+    }
+    .status-delivered {
+      background: rgba(40, 84, 58, 0.2);
+      color: var(--heritage-green);
+    }
+    .status-cancelled {
+      background: rgba(143, 47, 33, 0.2);
+      color: var(--heritage-red);
+    }
+    .alert {
+      padding: 15px;
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+    }
+    .alert-success {
+      background: rgba(40, 84, 58, 0.2);
+      border: 1px solid var(--heritage-green);
+      color: var(--heritage-green);
+    }
+    .alert-error {
+      background: rgba(143, 47, 33, 0.2);
+      border: 1px solid var(--heritage-red);
+      color: var(--heritage-red);
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <nav>
+      <ul id="adminMenu">
+        <!-- Will be populated by script -->
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- Header -->
+  <header class="admin-header">
+    <h1>Order Management</h1>
+    <div>
+      <!-- Refresh button for non-viewer roles -->
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="admin-page">
+    <div id="alertContainer"></div>
+    <div class="admin-orders-table-wrapper">
+      <table class="admin-orders-table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th>Total (ZMW)</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="ordersTableBody">
+          <!-- Orders will be injected here -->
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    // Auth check
+    function checkAdminAuth() {
+      const loggedIn = localStorage.getItem('adminLoggedIn');
+      if (!loggedIn) {
+        window.location.href = 'login.html';
+        return false;
+      }
+      return true;
+    }
+
+    // Get admin role
+    const adminRole = localStorage.getItem('adminRole') || 'admin';
+    const adminUsername = localStorage.getItem('adminUsername') || 'Admin';
+
+    // Sidebar population
+    function populateSidebar() {
+      const menuItems = {
+        admin: [
+          { icon: 'fa-tachometer-alt', label: 'Dashboard', href: 'dashboard.html' },
+          { icon: 'fa-box-open', label: 'Products', href: 'products.html' },
+          { icon: 'fa-tags', label: 'Categories', href: 'categories.html' },
+          { icon: 'fa-shopping-cart', label: 'Orders', href: 'orders.html', active: true },
+          { icon: 'fa-users', label: 'Users', href: 'users.html' },
+          { icon: 'fa-cog', label: 'Settings', href: 'settings.html' }
+        ],
+        editor: [
+          { icon: 'fa-tachometer-alt', label: 'Dashboard', href: 'dashboard.html' },
+          { icon: 'fa-box-open', label: 'Products', href: 'products.html' },
+          { icon: 'fa-tags', label: 'Categories', href: 'categories.html' },
+          { icon: 'fa-shopping-cart', label: 'Orders', href: 'orders.html', active: true }
+        ],
+        viewer: [
+          { icon: 'fa-tachometer-alt', label: 'Dashboard', href: 'dashboard.html' },
+          { icon: 'fa-box-open', label: 'Products', href: 'products.html' },
+          { icon: 'fa-tags', label: 'Categories', href: 'categories.html' },
+          { icon: 'fa-shopping-cart', label: 'Orders', href: 'orders.html', active: true }
+        ]
+      };
+      const menu = document.getElementById('adminMenu');
+      menu.innerHTML = '';
+      const roleMenu = menuItems[adminRole] || menuItems.admin;
+      for (let i = 0; i < roleMenu.length; i++) {
+        const item = roleMenu[i];
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = item.href;
+        if (item.active) a.classList.add('active');
+        a.innerHTML = '<i class="fa-solid ' + item.icon + '"></i> <span>' + item.label + '</span>';
+        li.appendChild(a);
+        menu.appendChild(li);
+      }
+      // Logout
+      const logoutLi = document.createElement('li');
+      const logoutA = document.createElement('a');
+      logoutA.href = '#';
+      logoutA.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i> <span>Logout</span>';
+      logoutA.addEventListener('click', function(e) {
+        e.preventDefault();
+        localStorage.removeItem('adminLoggedIn');
+        localStorage.removeItem('adminUsername');
+        localStorage.removeItem('adminRole');
+        window.location.href = 'login.html';
+      });
+      logoutLi.appendChild(logoutA);
+      menu.appendChild(logoutLi);
+    }
+
+    // Sample orders data
+    let orders = JSON.parse(localStorage.getItem('adminOrders') || '[{"id": "CTL-2026-001", "customer": "John Doe", "date": "2026-06-20", "total": 2500, "status": "delivered"}, {"id": "CTL-2026-002", "customer": "Jane Smith", "date": "2026-06-21", "total": 4500, "status": "shipped"}, {"id": "CTL-2026-003", "customer": "Robert Mukuka", "date": "2026-06-22", "total": 2800, "status": "processing"}, {"id": "CTL-2026-004", "customer": "Alice Banda", "date": "2026-06-23", "total": 3200, "status": "pending"}]');
+
+    // Save orders
+    function saveOrders() {
+      localStorage.setItem('adminOrders', JSON.stringify(orders));
+    }
+
+    // Render orders table
+    function renderOrders() {
+      const tbody = document.getElementById('ordersTableBody');
+      tbody.innerHTML = '';
+
+      if (orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center">No orders found.</td></tr>';
+        return;
+      }
+
+      for (let i = 0; i < orders.length; i++) {
+        const order = orders[i];
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + order.id + '</td>' +
+          '<td>' + order.customer + '</td>' +
+          '<td>' + order.date + '</td>' +
+          '<td>ZMW ' + order.total.toLocaleString() + '</td>' +
+          '<td><span class="status-badge status-' + order.status + '">' + order.status.toUpperCase() + '</span></td>' +
+          '<td>' +
+          (adminRole !== 'viewer' ?
+            '<button type="button" class="admin-action-btn view" data-id="' + order.id + '"><i class="fa-solid fa-eye"></i> View</button>' :
+            ''
+          ) +
+          '</td>';
+        tbody.appendChild(tr);
+      }
+
+      // Add event listeners for view buttons
+      const viewButtons = document.querySelectorAll('.view');
+      for (let i = 0; i < viewButtons.length; i++) {
+        viewButtons[i].addEventListener('click', function() {
+          viewOrder(this.getAttribute('data-id'));
+        });
+      }
+    }
+
+    // View order details
+    function viewOrder(id) {
+      const order = orders.find(function(o) { return o.id == id; });
+      if (!order) return;
+      alert('Order ID: ' + order.id + '\nCustomer: ' + order.customer + '\nDate: ' + order.date + '\nTotal: ZMW ' + order.total + '\nStatus: ' + order.status);
+    }
+
+    // Alert container
+    function showAlert(message, type) {
+      const container = document.getElementById('alertContainer');
+      container.innerHTML =
+        '<div class="alert alert-' + type + '">' + message + '</div>';
+      setTimeout(function() {
+        container.innerHTML = '';
+      }, 5000);
+    }
+
+    // Initialize
+    if (checkAdminAuth()) {
+      populateSidebar();
+      renderOrders();
+      // Add refresh button for non-viewer roles
+      if (adminRole !== 'viewer') {
+        const headerDiv = document.querySelector('.admin-header div');
+        const refreshBtn = document.createElement('button');
+        refreshBtn.className = 'admin-btn-secondary';
+        refreshBtn.type = 'button';
+        refreshBtn.innerHTML = '<i class="fa-solid fa-sync"></i> Refresh';
+        refreshBtn.addEventListener('click', renderOrders);
+        headerDiv.appendChild(refreshBtn);
+      }
+    }
+  </script>
+</body>
+</html>
