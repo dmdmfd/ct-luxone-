@@ -302,13 +302,20 @@ function verifySession(token) {
   const [payload, signature] = String(token || '').split('.');
   if (!payload || !signature) return null;
   const expected = crypto.createHmac('sha256', sessionSecret()).update(payload).digest('base64url');
-  if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+  const signatureBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  if (signatureBuffer.length !== expectedBuffer.length) return null;
+  if (!crypto.timingSafeEqual(signatureBuffer, expectedBuffer)) return null;
   const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
   return session.expiresAt > Date.now() ? session : null;
 }
 
 function sessionSecret() {
-  return process.env.SESSION_SECRET || process.env.NETLIFY_SITE_ID || 'ct-luxone-local-secret';
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < 16) {
+    throw new Error('SESSION_SECRET environment variable must be set to a strong, random value (at least 16 characters) to sign session tokens.');
+  }
+  return secret;
 }
 
 function getCookie(event, name) {
