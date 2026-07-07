@@ -72,14 +72,18 @@ userForm.addEventListener('submit', async (event) => {
     password: document.getElementById('password').value
   };
   if (!payload.password) delete payload.password;
-  const path = editingUserId ? `/api/users/${editingUserId}` : '/api/users';
-  await CTAdmin.api(path, {
-    method: editingUserId ? 'PUT' : 'POST',
-    body: JSON.stringify(payload)
-  });
-  closeModal();
-  await loadUsers();
-  CTAdmin.showAlert(editingUserId ? 'User updated successfully.' : 'User added successfully.');
+  try {
+    const path = editingUserId ? `/api/users/${editingUserId}` : '/api/users';
+    await CTAdmin.api(path, {
+      method: editingUserId ? 'PUT' : 'POST',
+      body: JSON.stringify(payload)
+    });
+    closeModal();
+    await loadUsers();
+    CTAdmin.showAlert(editingUserId ? 'User updated successfully.' : 'User added successfully.');
+  } catch (error) {
+    CTAdmin.showAlert(error.message, 'error');
+  }
 });
 
 document.getElementById('usersTableBody').addEventListener('click', async (event) => {
@@ -89,9 +93,13 @@ document.getElementById('usersTableBody').addEventListener('click', async (event
   if (!user) return;
   if (button.classList.contains('edit')) openModal(user);
   if (button.classList.contains('delete') && confirm(`Delete ${user.username}?`)) {
-    await CTAdmin.api(`/api/users/${user.id}`, { method: 'DELETE' });
-    await loadUsers();
-    CTAdmin.showAlert('User deleted successfully.');
+    try {
+      await CTAdmin.api(`/api/users/${user.id}`, { method: 'DELETE' });
+      await loadUsers();
+      CTAdmin.showAlert('User deleted successfully.');
+    } catch (error) {
+      CTAdmin.showAlert(error.message, 'error');
+    }
   }
 });
 

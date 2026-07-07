@@ -118,9 +118,13 @@ grid.addEventListener('click', async (event) => {
   }
   if (button.classList.contains('edit')) openModal(product);
   if (button.classList.contains('delete') && confirm(`Delete ${product.name}?`)) {
-    await CTAdmin.api(`/api/products/${product.id}`, { method: 'DELETE' });
-    await loadProducts();
-    CTAdmin.showAlert('Product deleted successfully.');
+    try {
+      await CTAdmin.api(`/api/products/${product.id}`, { method: 'DELETE' });
+      await loadProducts();
+      CTAdmin.showAlert('Product deleted successfully.');
+    } catch (error) {
+      CTAdmin.showAlert(error.message, 'error');
+    }
   }
 });
 

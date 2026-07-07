@@ -23,6 +23,7 @@
     bindShopFilters();
   } catch (error) {
     /* Static products remain available when the API is not running. */
+    console.warn('Falling back to static shop products:', error);
   }
 })();
 
