@@ -113,4 +113,6 @@ changeCredentialsForm.addEventListener('submit', async (event) => {
   }
 });
 
-redirectIfLoggedIn().catch(() => {});
+redirectIfLoggedIn().catch((error) => {
+  console.error('Session check failed:', error);
+});

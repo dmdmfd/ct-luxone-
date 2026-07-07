@@ -72,7 +72,11 @@ const CTAdmin = (() => {
 
   function showAlert(message, type = 'success', containerId = 'alertContainer') {
     const container = document.getElementById(containerId);
-    if (!container) return;
+    if (!container) {
+      const log = type === 'error' ? console.error : console.warn;
+      log(`[CTAdmin] ${message}`);
+      return;
+    }
     container.innerHTML = `<div class="alert alert-${type}">${escapeHtml(message)}</div>`;
     setTimeout(() => {
       container.innerHTML = '';
