@@ -4,30 +4,27 @@ const http = require('http');
 const path = require('path');
 const { URL } = require('url');
 
+const core = require('./lib/core');
+const store = require('./lib/store');
+
+const {
+  SESSION_COOKIE,
+  SESSION_TTL_MS,
+  roles,
+  hashPassword,
+  verifyPassword,
+  signSession,
+  verifySession,
+  parseCookies,
+  sanitizeUser,
+  publicRoles,
+  userFromBody,
+  normalizeProduct
+} = core;
+
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
-const DATA_DIR = path.join(ROOT, 'data');
 const UPLOAD_DIR = path.join(ROOT, 'uploads');
-const USERS_FILE = path.join(DATA_DIR, 'users.json');
-const PRODUCTS_FILE = path.join(DATA_DIR, 'products.json');
-const SESSION_COOKIE = 'ct_session';
-const SESSION_TTL_MS = 1000 * 60 * 60 * 8;
-const sessions = new Map();
-
-const roles = {
-  admin: {
-    label: 'Administrator',
-    permissions: ['products:read', 'products:write', 'users:read', 'users:write', 'orders:read']
-  },
-  catalog_manager: {
-    label: 'Catalog Manager',
-    permissions: ['products:read', 'products:write', 'orders:read']
-  },
-  teller: {
-    label: 'Teller',
-    permissions: ['products:read', 'orders:read']
-  }
-};
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -42,84 +39,6 @@ const mimeTypes = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon'
 };
-
-function ensureStore() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-
-  if (!fs.existsSync(USERS_FILE)) {
-    const defaultUsername = process.env.ADMIN_USERNAME || 'admin_' + crypto.randomBytes(4).toString('hex');
-    const defaultPassword = process.env.ADMIN_PASSWORD || crypto.randomBytes(8).toString('hex');
-    writeJson(USERS_FILE, [
-      {
-        id: crypto.randomUUID(),
-        username: defaultUsername,
-        fullName: 'System Administrator',
-        email: 'admin@ctluxone.co.zm',
-        role: 'admin',
-        passwordHash: hashPassword(defaultPassword),
-        lastLogin: null,
-        mustChangeCredentials: true,
-        createdAt: new Date().toISOString()
-      }
-    ]);
-    console.log(`==================================================`);
-    console.log(`INITIAL SETUP: Default admin account created.`);
-    console.log(`Username: ${defaultUsername}`);
-    console.log(`Password: ${defaultPassword}`);
-    console.log(`Please log in and change these credentials immediately.`);
-    console.log(`==================================================`);
-  }
-
-  if (!fs.existsSync(PRODUCTS_FILE)) {
-    writeJson(PRODUCTS_FILE, seedProducts());
-  }
-}
-
-function seedProducts() {
-  return [
-    product('Classic Suit', 'bespoke', 'A timeless classic suit perfect for formal occasions.', 'PICS_SITE/SUIT.jpeg', true),
-    product('Slim-Fit Business Suit', 'bespoke', 'Modern slim-fit business suit for professionals.', 'PICS_SITE/MEN SUITS.png', false),
-    product('Premium Double-Breasted Suit', 'bespoke', 'A premium tailored suit with a strong formal silhouette.', 'PICS_SITE/MEN SUITS3.jpeg', false),
-    product('Custom Bridal Gown', 'femme', 'Elegant white bridal gown with custom finishing.', 'PICS_SITE/WHITE DRESS.png', true),
-    product('Traditional Wedding Dress', 'femme', 'Traditional occasion dress tailored for ceremonies.', 'PICS_SITE/TREDIATIONAL .png', false),
-    product('Handcrafted Traditional Hat', 'accessories', 'Traditional hat with multi-pattern detailing.', 'PICS_SITE/TREDITIONAL HAT.png', false)
-  ];
-}
-
-function product(name, category, description, image, featured) {
-  return {
-    id: crypto.randomUUID(),
-    name,
-    category,
-    description,
-    image,
-    status: 'active',
-    featured,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-}
-
-function readJson(file) {
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
-}
-
-function writeJson(file, data) {
-  fs.writeFileSync(file, JSON.stringify(data, null, 2));
-}
-
-function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  const hash = crypto.pbkdf2Sync(password, salt, 210000, 32, 'sha256').toString('hex');
-  return `pbkdf2$${salt}$${hash}`;
-}
-
-function verifyPassword(password, stored) {
-  const [method, salt, hash] = String(stored || '').split('$');
-  if (method !== 'pbkdf2' || !salt || !hash) return false;
-  const candidate = hashPassword(password, salt).split('$')[2];
-  return crypto.timingSafeEqual(Buffer.from(candidate, 'hex'), Buffer.from(hash, 'hex'));
-}
 
 function sendJson(res, status, payload) {
   res.writeHead(status, {
@@ -144,34 +63,18 @@ async function readJsonBody(req) {
 }
 
 function getCookie(req, name) {
-  const cookies = String(req.headers.cookie || '').split(';').map(cookie => cookie.trim());
-  const target = cookies.find(cookie => cookie.startsWith(`${name}=`));
-  return target ? decodeURIComponent(target.slice(name.length + 1)) : '';
+  return parseCookies(req.headers.cookie, name);
 }
 
-function getCurrentUser(req) {
-  const token = getCookie(req, SESSION_COOKIE);
-  const session = sessions.get(token);
-  if (!session || session.expiresAt < Date.now()) {
-    if (token) sessions.delete(token);
-    return null;
-  }
-  const user = readJson(USERS_FILE).find(item => item.id === session.userId);
-  if (!user) return null;
-  return sanitizeUser(user);
+async function getCurrentUser(req) {
+  const session = verifySession(getCookie(req, SESSION_COOKIE));
+  if (!session) return null;
+  const user = await store.getUserById(session.userId);
+  return user ? sanitizeUser(user) : null;
 }
 
-function sanitizeUser(user) {
-  const { passwordHash, ...safe } = user;
-  return {
-    ...safe,
-    roleLabel: roles[user.role]?.label || user.role,
-    permissions: roles[user.role]?.permissions || []
-  };
-}
-
-function requirePermission(req, res, permission) {
-  const user = getCurrentUser(req);
+async function requirePermission(req, res, permission) {
+  const user = await getCurrentUser(req);
   if (!user) {
     sendJson(res, 401, { error: 'Authentication required.' });
     return null;
@@ -209,7 +112,7 @@ function routeStatic(req, res, pathname) {
 }
 
 async function handleApi(req, res, pathname) {
-  const currentUser = getCurrentUser(req);
+  const currentUser = await getCurrentUser(req);
   if (currentUser && currentUser.mustChangeCredentials && pathname !== '/api/change-credentials' && pathname !== '/api/logout' && pathname !== '/api/session') {
     return sendJson(res, 403, { error: 'You must change your default username and password before performing this operation.' });
   }
@@ -233,80 +136,64 @@ async function handleApi(req, res, pathname) {
       return sendJson(res, 400, { error: 'Password must be at least 6 characters long.' });
     }
 
-    const users = readJson(USERS_FILE);
-    if (users.some(u => u.id !== currentUser.id && u.username.toLowerCase() === newUsername.toLowerCase())) {
+    const existing = await store.getUserByUsername(newUsername);
+    if (existing && existing.id !== currentUser.id) {
       return sendJson(res, 409, { error: 'Username is already taken.' });
     }
 
-    const index = users.findIndex(u => u.id === currentUser.id);
-    if (index === -1) {
-      return sendJson(res, 404, { error: 'User not found.' });
-    }
-
-    users[index].username = newUsername;
-    users[index].passwordHash = hashPassword(newPassword);
-    delete users[index].mustChangeCredentials;
-    users[index].updatedAt = new Date().toISOString();
-
-    writeJson(USERS_FILE, users);
-    return sendJson(res, 200, { success: true, user: sanitizeUser(users[index]) });
+    const updated = await store.updateUser(currentUser.id, {
+      username: newUsername,
+      passwordHash: hashPassword(newPassword),
+      mustChangeCredentials: false,
+      updatedAt: new Date().toISOString()
+    });
+    if (!updated) return sendJson(res, 404, { error: 'User not found.' });
+    return sendJson(res, 200, { success: true, user: sanitizeUser(updated) });
   }
 
   if (req.method === 'POST' && pathname === '/api/login') {
     const body = await readJsonBody(req);
-    const users = readJson(USERS_FILE);
-    const user = users.find(item => item.username.toLowerCase() === String(body.username || '').toLowerCase());
+    const user = await store.getUserByUsername(String(body.username || ''));
     if (!user || !verifyPassword(String(body.password || ''), user.passwordHash)) {
       return sendJson(res, 401, { error: 'Invalid username or password.' });
     }
-    user.lastLogin = new Date().toISOString();
-    writeJson(USERS_FILE, users);
-    const token = crypto.randomBytes(32).toString('hex');
-    sessions.set(token, { userId: user.id, expiresAt: Date.now() + SESSION_TTL_MS });
+    await store.touchLastLogin(user.id);
+    const token = signSession(user.id);
     setSessionCookie(res, token, SESSION_TTL_MS / 1000);
     return sendJson(res, 200, { user: sanitizeUser(user) });
   }
 
   if (req.method === 'POST' && pathname === '/api/register') {
     const body = await readJsonBody(req);
-    const users = readJson(USERS_FILE);
-    if (users.some(user => user.username.toLowerCase() === String(body.username || '').toLowerCase())) {
+    if (await store.getUserByUsername(String(body.username || ''))) {
       return sendJson(res, 409, { error: 'Username already exists.' });
     }
-    if (users.some(user => user.email.toLowerCase() === String(body.email || '').toLowerCase())) {
+    if (await store.getUserByEmail(String(body.email || ''))) {
       return sendJson(res, 409, { error: 'Email already exists.' });
     }
-    const user = userFromBody({ ...body, role: 'teller' });
-    users.push(user);
-    writeJson(USERS_FILE, users);
-    const token = crypto.randomBytes(32).toString('hex');
-    sessions.set(token, { userId: user.id, expiresAt: Date.now() + SESSION_TTL_MS });
+    const user = await store.createUser(userFromBody({ ...body, role: 'teller' }));
+    const token = signSession(user.id);
     setSessionCookie(res, token, SESSION_TTL_MS / 1000);
     return sendJson(res, 201, { user: sanitizeUser(user) });
   }
 
   if (req.method === 'POST' && pathname === '/api/logout') {
-    const token = getCookie(req, SESSION_COOKIE);
-    if (token) sessions.delete(token);
     setSessionCookie(res, '', 0);
     return sendJson(res, 200, { ok: true });
   }
 
   if (pathname === '/api/products') {
     if (req.method === 'GET') {
-      const products = readJson(PRODUCTS_FILE);
-      const user = getCurrentUser(req);
+      const products = await store.listProducts();
+      const user = await getCurrentUser(req);
       return sendJson(res, 200, {
         products: user ? products : products.filter(item => item.status === 'active')
       });
     }
     if (req.method === 'POST') {
-      if (!requirePermission(req, res, 'products:write')) return;
+      if (!(await requirePermission(req, res, 'products:write'))) return;
       const fields = await readMultipart(req);
-      const products = readJson(PRODUCTS_FILE);
-      const newProduct = normalizeProduct(fields);
-      products.unshift(newProduct);
-      writeJson(PRODUCTS_FILE, products);
+      const newProduct = await store.createProduct(normalizeProduct(fields));
       return sendJson(res, 201, { product: newProduct });
     }
   }
@@ -314,107 +201,57 @@ async function handleApi(req, res, pathname) {
   const productMatch = pathname.match(/^\/api\/products\/([^/]+)$/);
   if (productMatch) {
     if (req.method === 'PUT') {
-      if (!requirePermission(req, res, 'products:write')) return;
+      if (!(await requirePermission(req, res, 'products:write'))) return;
+      const existing = await store.getProductById(productMatch[1]);
+      if (!existing) return sendJson(res, 404, { error: 'Product not found.' });
       const fields = await readMultipart(req);
-      const products = readJson(PRODUCTS_FILE);
-      const index = products.findIndex(item => item.id === productMatch[1]);
-      if (index === -1) return sendJson(res, 404, { error: 'Product not found.' });
-      products[index] = normalizeProduct(fields, products[index]);
-      writeJson(PRODUCTS_FILE, products);
-      return sendJson(res, 200, { product: products[index] });
+      const updated = await store.updateProduct(productMatch[1], normalizeProduct(fields, existing));
+      return sendJson(res, 200, { product: updated });
     }
     if (req.method === 'DELETE') {
-      if (!requirePermission(req, res, 'products:write')) return;
-      const products = readJson(PRODUCTS_FILE);
-      const nextProducts = products.filter(item => item.id !== productMatch[1]);
-      if (nextProducts.length === products.length) return sendJson(res, 404, { error: 'Product not found.' });
-      writeJson(PRODUCTS_FILE, nextProducts);
+      if (!(await requirePermission(req, res, 'products:write'))) return;
+      const existing = await store.getProductById(productMatch[1]);
+      if (!existing) return sendJson(res, 404, { error: 'Product not found.' });
+      await store.deleteProduct(productMatch[1]);
       return sendJson(res, 200, { ok: true });
     }
   }
 
   if (pathname === '/api/users') {
     if (req.method === 'GET') {
-      if (!requirePermission(req, res, 'users:read')) return;
-      return sendJson(res, 200, { users: readJson(USERS_FILE).map(sanitizeUser), roles: publicRoles() });
+      if (!(await requirePermission(req, res, 'users:read'))) return;
+      const users = await store.listUsers();
+      return sendJson(res, 200, { users: users.map(sanitizeUser), roles: publicRoles() });
     }
     if (req.method === 'POST') {
-      if (!requirePermission(req, res, 'users:write')) return;
+      if (!(await requirePermission(req, res, 'users:write'))) return;
       const body = await readJsonBody(req);
-      const users = readJson(USERS_FILE);
-      if (users.some(user => user.username.toLowerCase() === String(body.username || '').toLowerCase())) {
+      if (await store.getUserByUsername(String(body.username || ''))) {
         return sendJson(res, 409, { error: 'Username already exists.' });
       }
-      const newUser = userFromBody(body);
-      users.push(newUser);
-      writeJson(USERS_FILE, users);
+      const newUser = await store.createUser(userFromBody(body));
       return sendJson(res, 201, { user: sanitizeUser(newUser) });
     }
   }
 
   const userMatch = pathname.match(/^\/api\/users\/([^/]+)$/);
   if (userMatch) {
-    if (!requirePermission(req, res, 'users:write')) return;
-    const users = readJson(USERS_FILE);
-    const index = users.findIndex(user => user.id === userMatch[1]);
-    if (index === -1) return sendJson(res, 404, { error: 'User not found.' });
+    if (!(await requirePermission(req, res, 'users:write'))) return;
+    const existing = await store.getUserById(userMatch[1]);
+    if (!existing) return sendJson(res, 404, { error: 'User not found.' });
     if (req.method === 'PUT') {
       const body = await readJsonBody(req);
-      users[index] = userFromBody(body, users[index]);
-      writeJson(USERS_FILE, users);
-      return sendJson(res, 200, { user: sanitizeUser(users[index]) });
+      const updated = await store.updateUser(userMatch[1], userFromBody(body, existing));
+      return sendJson(res, 200, { user: sanitizeUser(updated) });
     }
     if (req.method === 'DELETE') {
-      if (users[index].username === 'admin') return sendJson(res, 400, { error: 'The primary admin account cannot be deleted.' });
-      users.splice(index, 1);
-      writeJson(USERS_FILE, users);
+      if (existing.username === 'admin') return sendJson(res, 400, { error: 'The primary admin account cannot be deleted.' });
+      await store.deleteUser(userMatch[1]);
       return sendJson(res, 200, { ok: true });
     }
   }
 
   sendJson(res, 404, { error: 'API route not found.' });
-}
-
-function publicRoles() {
-  return Object.fromEntries(Object.entries(roles).map(([key, value]) => [key, { label: value.label, permissions: value.permissions }]));
-}
-
-function userFromBody(body, existing = {}) {
-  const username = String(body.username || existing.username || '').trim();
-  const fullName = String(body.fullName || existing.fullName || '').trim();
-  const email = String(body.email || existing.email || '').trim();
-  const role = roles[body.role] ? body.role : existing.role || 'teller';
-  if (!username || !fullName || !email) throw new Error('Username, full name, and email are required.');
-  const next = {
-    ...existing,
-    id: existing.id || crypto.randomUUID(),
-    username,
-    fullName,
-    email,
-    role,
-    lastLogin: existing.lastLogin || null,
-    createdAt: existing.createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-  if (body.password) next.passwordHash = hashPassword(String(body.password));
-  if (!next.passwordHash) throw new Error('Password is required.');
-  return next;
-}
-
-function normalizeProduct(fields, existing = {}) {
-  const now = new Date().toISOString();
-  return {
-    ...existing,
-    id: existing.id || crypto.randomUUID(),
-    name: String(fields.name || existing.name || '').trim(),
-    category: String(fields.category || existing.category || 'bespoke').trim(),
-    description: String(fields.description || existing.description || '').trim(),
-    image: fields.image || existing.image || '',
-    status: ['active', 'draft', 'archived'].includes(fields.status) ? fields.status : existing.status || 'active',
-    featured: fields.featured === 'true' || fields.featured === true,
-    createdAt: existing.createdAt || now,
-    updatedAt: now
-  };
 }
 
 async function readMultipart(req) {
@@ -435,9 +272,9 @@ async function readMultipart(req) {
     const filename = header.match(/filename="([^"]*)"/)?.[1];
     if (!name) continue;
     if (filename) {
-      if (!filename) continue;
       const ext = path.extname(filename).toLowerCase();
       if (!['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext)) continue;
+      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
       const safeName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
       fs.writeFileSync(path.join(UPLOAD_DIR, safeName), Buffer.from(valueBinary, 'binary'));
       fields[name] = `uploads/${safeName}`;
@@ -448,22 +285,61 @@ async function readMultipart(req) {
   return fields;
 }
 
-ensureStore();
+function product(name, category, description, image, featured) {
+  const now = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    name,
+    category,
+    description,
+    image,
+    status: 'active',
+    featured,
+    createdAt: now,
+    updatedAt: now
+  };
+}
 
-const server = http.createServer(async (req, res) => {
-  try {
-    const { pathname } = new URL(req.url, `http://${req.headers.host}`);
-    if (pathname.startsWith('/api/')) {
-      await handleApi(req, res, pathname);
-    } else {
-      routeStatic(req, res, pathname);
+function createServer() {
+  return http.createServer(async (req, res) => {
+    try {
+      const { pathname } = new URL(req.url, `http://${req.headers.host}`);
+      if (pathname.startsWith('/api/')) {
+        await handleApi(req, res, pathname);
+      } else {
+        routeStatic(req, res, pathname);
+      }
+    } catch (error) {
+      console.error(error);
+      sendJson(res, 500, { error: error.message || 'Server error.' });
     }
-  } catch (error) {
-    console.error(error);
-    sendJson(res, 500, { error: error.message || 'Server error.' });
-  }
-});
+  });
+}
 
-server.listen(PORT, () => {
-  console.log(`CT Luxone site running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  store.ensureSeed()
+    .then(() => {
+      createServer().listen(PORT, () => {
+        console.log(`CT Luxone site running at http://localhost:${PORT}`);
+      });
+    })
+    .catch((error) => {
+      console.error('Failed to initialize data store:', error.message);
+      process.exit(1);
+    });
+}
+
+module.exports = {
+  roles,
+  mimeTypes,
+  hashPassword,
+  verifyPassword,
+  getCookie,
+  sanitizeUser,
+  publicRoles,
+  userFromBody,
+  normalizeProduct,
+  seedProducts: store.seedProducts,
+  product,
+  createServer
+};
