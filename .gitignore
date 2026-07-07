@@ -5,6 +5,9 @@
 # Local Netlify folder
 .netlify
 
+# Local Supabase CLI dev stack (config + generated files, not app code)
+supabase/
+
 node_modules/
 data/
 uploads/
