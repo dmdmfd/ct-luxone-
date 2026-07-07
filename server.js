@@ -448,22 +448,40 @@ async function readMultipart(req) {
   return fields;
 }
 
-ensureStore();
-
-const server = http.createServer(async (req, res) => {
-  try {
-    const { pathname } = new URL(req.url, `http://${req.headers.host}`);
-    if (pathname.startsWith('/api/')) {
-      await handleApi(req, res, pathname);
-    } else {
-      routeStatic(req, res, pathname);
+function createServer() {
+  return http.createServer(async (req, res) => {
+    try {
+      const { pathname } = new URL(req.url, `http://${req.headers.host}`);
+      if (pathname.startsWith('/api/')) {
+        await handleApi(req, res, pathname);
+      } else {
+        routeStatic(req, res, pathname);
+      }
+    } catch (error) {
+      console.error(error);
+      sendJson(res, 500, { error: error.message || 'Server error.' });
     }
-  } catch (error) {
-    console.error(error);
-    sendJson(res, 500, { error: error.message || 'Server error.' });
-  }
-});
+  });
+}
 
-server.listen(PORT, () => {
-  console.log(`CT Luxone site running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  ensureStore();
+  createServer().listen(PORT, () => {
+    console.log(`CT Luxone site running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = {
+  roles,
+  mimeTypes,
+  hashPassword,
+  verifyPassword,
+  getCookie,
+  sanitizeUser,
+  publicRoles,
+  userFromBody,
+  normalizeProduct,
+  seedProducts,
+  product,
+  createServer
+};

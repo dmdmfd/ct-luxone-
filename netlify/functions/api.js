@@ -439,3 +439,24 @@ function json(statusCode, body, headers = {}) {
     body: JSON.stringify(body)
   };
 }
+
+Object.assign(exports, {
+  roles,
+  normalizePath,
+  hashPassword,
+  verifyPassword,
+  signSession,
+  verifySession,
+  sessionSecret,
+  getCookie,
+  sanitizeUser,
+  publicRoles,
+  userFromBody,
+  normalizeProduct,
+  seedProducts,
+  parseJson,
+  parseMultipart,
+  sessionHeader,
+  clearSessionHeader,
+  json
+});

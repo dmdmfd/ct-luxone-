@@ -1,4 +1,4 @@
-(async () => {
+if (typeof document !== 'undefined') (async () => {
   const grid = document.querySelector('.shop-grid');
   if (!grid || !window.fetch) return;
   try {
@@ -73,4 +73,8 @@ function bindShopFilters() {
       });
     });
   });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { CTEscape, categoryLabel, shouldShowProduct, bindShopFilters };
 }
