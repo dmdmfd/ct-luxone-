@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-session-secret-0123456789';
+
 const api = require('../netlify/functions/api');
 
 test('normalizePath strips /api prefix', () => {
@@ -67,13 +69,15 @@ test('verifySession rejects tampered payloads', () => {
   assert.equal(api.verifySession(`${forged}.${signature}`), null);
 });
 
-test('sessionSecret falls back to a local default', () => {
+test('sessionSecret requires a strong secret and fails closed', () => {
   const prev = { s: process.env.SESSION_SECRET, n: process.env.NETLIFY_SITE_ID };
   delete process.env.SESSION_SECRET;
   delete process.env.NETLIFY_SITE_ID;
-  assert.equal(api.sessionSecret(), 'ct-luxone-local-secret');
-  process.env.SESSION_SECRET = 'my-secret';
-  assert.equal(api.sessionSecret(), 'my-secret');
+  assert.throws(() => api.sessionSecret(), /SESSION_SECRET/);
+  process.env.SESSION_SECRET = 'too-short';
+  assert.throws(() => api.sessionSecret(), /SESSION_SECRET/);
+  process.env.SESSION_SECRET = 'a-sufficiently-long-secret';
+  assert.equal(api.sessionSecret(), 'a-sufficiently-long-secret');
   if (prev.s === undefined) delete process.env.SESSION_SECRET; else process.env.SESSION_SECRET = prev.s;
   if (prev.n === undefined) delete process.env.NETLIFY_SITE_ID; else process.env.NETLIFY_SITE_ID = prev.n;
 });

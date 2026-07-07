@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-session-secret-0123456789';
+
 const core = require('../lib/core');
 
 test('hashPassword / verifyPassword round-trip', () => {
