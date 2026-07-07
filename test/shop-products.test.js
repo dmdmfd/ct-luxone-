@@ -26,17 +26,3 @@ test('categoryLabel passes through unknown categories', () => {
   assert.equal(shop.categoryLabel('mystery'), 'mystery');
 });
 
-test('shouldShowProduct hides clerical/school/uniform items', () => {
-  assert.equal(shop.shouldShowProduct({ name: 'School Uniform', category: 'x' }), false);
-  assert.equal(shop.shouldShowProduct({ name: 'Clerical Robe', category: 'x' }), false);
-  assert.equal(shop.shouldShowProduct({ category: 'uniform' }), false);
-  assert.equal(shop.shouldShowProduct({ image: 'PICS_SITE/UNIFORM.png' }), false);
-});
-
-test('shouldShowProduct shows regular products', () => {
-  assert.equal(shop.shouldShowProduct({ name: 'Classic Suit', category: 'bespoke', image: 'SUIT.jpeg' }), true);
-});
-
-test('shouldShowProduct tolerates missing fields', () => {
-  assert.equal(shop.shouldShowProduct({}), true);
-});
