@@ -1,24 +1,10 @@
 const crypto = require('crypto');
 
-const SESSION_COOKIE = 'ct_session';
-const SESSION_TTL_MS = 1000 * 60 * 60 * 8;
+const core = require('../../lib/core');
+
+const { SESSION_COOKIE, SESSION_TTL_MS } = core;
 const STORE_NAME = 'ct-luxone-admin';
 let activeEvent = null;
-
-const roles = {
-  admin: {
-    label: 'Administrator',
-    permissions: ['products:read', 'products:write', 'users:read', 'users:write', 'orders:read']
-  },
-  catalog_manager: {
-    label: 'Catalog Manager',
-    permissions: ['products:read', 'products:write', 'orders:read']
-  },
-  teller: {
-    label: 'Teller',
-    permissions: ['products:read', 'orders:read']
-  }
-};
 
 exports.handler = async (event) => {
   try {
@@ -33,14 +19,14 @@ exports.handler = async (event) => {
     }
 
     if (method === 'GET' && path === '/session') {
-      return json(200, { user: currentUser, roles: publicRoles() });
+      return json(200, { user: currentUser, roles: core.publicRoles() });
     }
 
     if (method === 'POST' && path === '/change-credentials') {
       if (!currentUser) {
         return json(401, { error: 'Authentication required.' });
       }
-      const body = parseJson(event.body);
+      const body = core.parseJson(event.body);
       const newUsername = String(body.username || '').trim();
       const newPassword = String(body.password || '');
 
@@ -62,28 +48,28 @@ exports.handler = async (event) => {
       }
 
       users[index].username = newUsername;
-      users[index].passwordHash = hashPassword(newPassword);
+      users[index].passwordHash = core.hashPassword(newPassword);
       delete users[index].mustChangeCredentials;
       users[index].updatedAt = new Date().toISOString();
 
       await setUsers(users);
-      return json(200, { success: true, user: sanitizeUser(users[index]) });
+      return json(200, { success: true, user: core.sanitizeUser(users[index]) });
     }
 
     if (method === 'POST' && path === '/login') {
-      const body = parseJson(event.body);
+      const body = core.parseJson(event.body);
       const users = await getUsers();
       const user = users.find(item => item.username.toLowerCase() === String(body.username || '').toLowerCase());
-      if (!user || !verifyPassword(String(body.password || ''), user.passwordHash)) {
+      if (!user || !core.verifyPassword(String(body.password || ''), user.passwordHash)) {
         return json(401, { error: 'Invalid username or password.' });
       }
       user.lastLogin = new Date().toISOString();
       await setUsers(users);
-      return json(200, { user: sanitizeUser(user) }, sessionHeader(user.id));
+      return json(200, { user: core.sanitizeUser(user) }, sessionHeader(user.id));
     }
 
     if (method === 'POST' && path === '/register') {
-      const body = parseJson(event.body);
+      const body = core.parseJson(event.body);
       const users = await getUsers();
       if (users.some(user => user.username.toLowerCase() === String(body.username || '').toLowerCase())) {
         return json(409, { error: 'Username already exists.' });
@@ -91,10 +77,10 @@ exports.handler = async (event) => {
       if (users.some(user => user.email.toLowerCase() === String(body.email || '').toLowerCase())) {
         return json(409, { error: 'Email already exists.' });
       }
-      const user = userFromBody({ ...body, role: 'teller' });
+      const user = core.userFromBody({ ...body, role: 'teller' });
       users.push(user);
       await setUsers(users);
-      return json(201, { user: sanitizeUser(user) }, sessionHeader(user.id));
+      return json(201, { user: core.sanitizeUser(user) }, sessionHeader(user.id));
     }
 
     if (method === 'POST' && path === '/logout') {
@@ -112,7 +98,7 @@ exports.handler = async (event) => {
         if (!user.ok) return user.response;
         const fields = parseMultipart(event);
         const products = await getProducts();
-        const product = normalizeProduct(fields);
+        const product = core.normalizeProduct(fields);
         products.unshift(product);
         await setProducts(products);
         return json(201, { product });
@@ -127,7 +113,7 @@ exports.handler = async (event) => {
       const index = products.findIndex(item => item.id === productMatch[1]);
       if (index === -1) return json(404, { error: 'Product not found.' });
       if (method === 'PUT') {
-        products[index] = normalizeProduct(parseMultipart(event), products[index]);
+        products[index] = core.normalizeProduct(parseMultipart(event), products[index]);
         await setProducts(products);
         return json(200, { product: products[index] });
       }
@@ -142,20 +128,20 @@ exports.handler = async (event) => {
       if (method === 'GET') {
         const user = await requirePermission(event, 'users:read');
         if (!user.ok) return user.response;
-        return json(200, { users: (await getUsers()).map(sanitizeUser), roles: publicRoles() });
+        return json(200, { users: (await getUsers()).map(core.sanitizeUser), roles: core.publicRoles() });
       }
       if (method === 'POST') {
         const user = await requirePermission(event, 'users:write');
         if (!user.ok) return user.response;
-        const body = parseJson(event.body);
+        const body = core.parseJson(event.body);
         const users = await getUsers();
         if (users.some(item => item.username.toLowerCase() === String(body.username || '').toLowerCase())) {
           return json(409, { error: 'Username already exists.' });
         }
-        const newUser = userFromBody(body);
+        const newUser = core.userFromBody(body);
         users.push(newUser);
         await setUsers(users);
-        return json(201, { user: sanitizeUser(newUser) });
+        return json(201, { user: core.sanitizeUser(newUser) });
       }
     }
 
@@ -167,9 +153,9 @@ exports.handler = async (event) => {
       const index = users.findIndex(user => user.id === userMatch[1]);
       if (index === -1) return json(404, { error: 'User not found.' });
       if (method === 'PUT') {
-        users[index] = userFromBody(parseJson(event.body), users[index]);
+        users[index] = core.userFromBody(core.parseJson(event.body), users[index]);
         await setUsers(users);
-        return json(200, { user: sanitizeUser(users[index]) });
+        return json(200, { user: core.sanitizeUser(users[index]) });
       }
       if (method === 'DELETE') {
         if (users[index].username === 'admin') return json(400, { error: 'The primary admin account cannot be deleted.' });
@@ -199,7 +185,7 @@ async function ensureStore() {
     await setUsers(users);
   }
   const products = await storeGet('products');
-  if (!Array.isArray(products) || products.length === 0) await setProducts(seedProducts());
+  if (!Array.isArray(products) || products.length === 0) await setProducts(core.seedProducts());
 }
 
 function defaultAdminUser() {
@@ -217,7 +203,7 @@ function defaultAdminUser() {
       fullName: 'System Administrator',
       email: 'admin@ctluxone.co.zm',
       role: 'admin',
-      passwordHash: hashPassword(defaultPassword),
+      passwordHash: core.hashPassword(defaultPassword),
       lastLogin: null,
       mustChangeCredentials: true,
       createdAt: new Date().toISOString()
@@ -258,40 +244,6 @@ async function setProducts(products) {
   await storeSet('products', products);
 }
 
-function seedProducts() {
-  const now = new Date().toISOString();
-  return [
-    ['Classic Suit', 'bespoke', 'A timeless classic suit perfect for formal occasions.', 'PICS_SITE/SUIT.jpeg', true],
-    ['Slim-Fit Business Suit', 'bespoke', 'Modern slim-fit business suit for professionals.', 'PICS_SITE/MEN SUITS.png', false],
-    ['Premium Double-Breasted Suit', 'bespoke', 'A premium tailored suit with a strong formal silhouette.', 'PICS_SITE/MEN SUITS3.jpeg', false],
-    ['Custom Bridal Gown', 'femme', 'Elegant white bridal gown with custom finishing.', 'PICS_SITE/WHITE DRESS.png', true],
-    ['Traditional Wedding Dress', 'femme', 'Traditional occasion dress tailored for ceremonies.', 'PICS_SITE/TREDIATIONAL .png', false],
-    ['Handcrafted Traditional Hat', 'accessories', 'Traditional hat with multi-pattern detailing.', 'PICS_SITE/TREDITIONAL HAT.png', false]
-  ].map(([name, category, description, image, featured]) => ({
-    id: crypto.randomUUID(),
-    name,
-    category,
-    description,
-    image,
-    featured,
-    status: 'active',
-    createdAt: now,
-    updatedAt: now
-  }));
-}
-
-function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  const hash = crypto.pbkdf2Sync(password, salt, 210000, 32, 'sha256').toString('hex');
-  return `pbkdf2$${salt}$${hash}`;
-}
-
-function verifyPassword(password, stored) {
-  const [method, salt, hash] = String(stored || '').split('$');
-  if (method !== 'pbkdf2' || !salt || !hash) return false;
-  const candidate = hashPassword(password, salt).split('$')[2];
-  return crypto.timingSafeEqual(Buffer.from(candidate, 'hex'), Buffer.from(hash, 'hex'));
-}
-
 function signSession(userId, expiresAt = Date.now() + SESSION_TTL_MS) {
   const payload = Buffer.from(JSON.stringify({ userId, expiresAt })).toString('base64url');
   const signature = crypto.createHmac('sha256', sessionSecret()).update(payload).digest('base64url');
@@ -311,17 +263,12 @@ function sessionSecret() {
   return process.env.SESSION_SECRET || process.env.NETLIFY_SITE_ID || 'ct-luxone-local-secret';
 }
 
-function getCookie(event, name) {
-  const cookie = event.headers.cookie || event.headers.Cookie || '';
-  const found = cookie.split(';').map(item => item.trim()).find(item => item.startsWith(`${name}=`));
-  return found ? decodeURIComponent(found.slice(name.length + 1)) : '';
-}
-
 async function getCurrentUser(event) {
-  const session = verifySession(getCookie(event, SESSION_COOKIE));
+  const cookieHeader = event.headers.cookie || event.headers.Cookie;
+  const session = verifySession(core.parseCookie(cookieHeader, SESSION_COOKIE));
   if (!session) return null;
   const user = (await getUsers()).find(item => item.id === session.userId);
-  return user ? sanitizeUser(user) : null;
+  return user ? core.sanitizeUser(user) : null;
 }
 
 async function requirePermission(event, permission) {
@@ -333,87 +280,17 @@ async function requirePermission(event, permission) {
   return { ok: true, user };
 }
 
-function sanitizeUser(user) {
-  const { passwordHash, ...safe } = user;
-  return {
-    ...safe,
-    roleLabel: roles[user.role]?.label || user.role,
-    permissions: roles[user.role]?.permissions || []
-  };
-}
-
-function publicRoles() {
-  return Object.fromEntries(Object.entries(roles).map(([key, value]) => [key, { label: value.label, permissions: value.permissions }]));
-}
-
-function userFromBody(body, existing = {}) {
-  const username = String(body.username || existing.username || '').trim();
-  const fullName = String(body.fullName || existing.fullName || '').trim();
-  const email = String(body.email || existing.email || '').trim();
-  const role = roles[body.role] ? body.role : existing.role || 'teller';
-  if (!username || !fullName || !email) throw new Error('Username, full name, and email are required.');
-  const next = {
-    ...existing,
-    id: existing.id || crypto.randomUUID(),
-    username,
-    fullName,
-    email,
-    role,
-    lastLogin: existing.lastLogin || null,
-    createdAt: existing.createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-  if (body.password) next.passwordHash = hashPassword(String(body.password));
-  if (!next.passwordHash) throw new Error('Password is required.');
-  return next;
-}
-
-function normalizeProduct(fields, existing = {}) {
-  const now = new Date().toISOString();
-  return {
-    ...existing,
-    id: existing.id || crypto.randomUUID(),
-    name: String(fields.name || existing.name || '').trim(),
-    category: String(fields.category || existing.category || 'bespoke').trim(),
-    description: String(fields.description || existing.description || '').trim(),
-    image: fields.image || existing.image || '',
-    status: ['active', 'draft', 'archived'].includes(fields.status) ? fields.status : existing.status || 'active',
-    featured: fields.featured === 'true' || fields.featured === true,
-    createdAt: existing.createdAt || now,
-    updatedAt: now
-  };
-}
-
-function parseJson(body) {
-  return body ? JSON.parse(body) : {};
-}
-
 function parseMultipart(event) {
   const contentType = event.headers['content-type'] || event.headers['Content-Type'] || '';
-  if (!contentType.includes('multipart/form-data')) return parseJson(event.body);
-  const boundary = contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/)?.[1] || contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/)?.[2];
+  if (!contentType.includes('multipart/form-data')) return core.parseJson(event.body);
+  const boundary = core.extractBoundary(contentType);
   if (!boundary) return {};
   const buffer = Buffer.from(event.body || '', event.isBase64Encoded ? 'base64' : 'utf8');
-  const rawParts = buffer.toString('binary').split(`--${boundary}`).slice(1, -1);
-  const fields = {};
-  rawParts.forEach((rawPart) => {
-    const trimmed = rawPart.replace(/^\r\n/, '');
-    const splitIndex = trimmed.indexOf('\r\n\r\n');
-    if (splitIndex === -1) return;
-    const header = trimmed.slice(0, splitIndex);
-    const valueBinary = trimmed.slice(splitIndex + 4).replace(/\r\n$/, '');
-    const name = header.match(/name="([^"]+)"/)?.[1];
-    const filename = header.match(/filename="([^"]*)"/)?.[1];
-    if (!name) return;
-    if (filename) {
-      const contentTypeMatch = header.match(/Content-Type:\s*([^\r\n]+)/i);
-      const fileType = contentTypeMatch?.[1] || 'image/jpeg';
-      fields[name] = `data:${fileType};base64,${Buffer.from(valueBinary, 'binary').toString('base64')}`;
-    } else {
-      fields[name] = Buffer.from(valueBinary, 'binary').toString('utf8');
-    }
+  return core.parseMultipart(buffer, boundary, (filename, valueBinary, header) => {
+    const contentTypeMatch = header.match(/Content-Type:\s*([^\r\n]+)/i);
+    const fileType = contentTypeMatch?.[1] || 'image/jpeg';
+    return `data:${fileType};base64,${Buffer.from(valueBinary, 'binary').toString('base64')}`;
   });
-  return fields;
 }
 
 function sessionHeader(userId) {
